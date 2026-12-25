@@ -1,0 +1,29 @@
+{
+  "name": "reposentinel-local",
+  "displayName": "RepoSentinel Local",
+  "description": "Run an installed RepoSentinel CLI against a trusted local workspace.",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:reposentinel.scan"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "reposentinel.scan",
+        "title": "RepoSentinel: Scan committed workspace"
+      }
+    ]
+  }
+}

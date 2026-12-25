@@ -11,6 +11,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - run: python3 -m unittest discover -s tests -v
+      - name: Check extension JavaScript syntax
+        run: node --check vscode-extension/extension.js
       - name: Build and smoke-test the Python wheel
         run: |
           python3 -m venv "$RUNNER_TEMP/reposentinel-venv"
@@ -20,6 +22,15 @@ jobs:
           cd "$RUNNER_TEMP"
           "$venv/reposentinel" --version
           "$venv/reposentinel-osv" --help
+          "$venv/reposentinel-sbom" --help
+          "$venv/reposentinel-advisor" --help
+      - name: Upload tested wheel
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: reposentinel-wheel
+          path: ${{ runner.temp }}/wheels/*.whl
+          if-no-files-found: error
+          retention-days: 30
       - name: Check for newly introduced high-severity findings
         run: |
           if git rev-parse --verify HEAD^ >/dev/null 2>&1; then

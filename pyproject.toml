@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reposentinel"
-version = "0.3.0"
+version = "0.4.0"
 description = "Offline Git security drift and commit history scanner"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,6 +20,8 @@ Issues = "https://github.com/hariharan-sec/RepoSentinel/issues"
 [project.scripts]
 reposentinel = "reposentinel.cli:main"
 reposentinel-osv = "reposentinel.osv:main"
+reposentinel-sbom = "reposentinel.inventory:main"
+reposentinel-advisor = "reposentinel.advisor:main"
 
 [tool.setuptools.packages.find]
 include = ["reposentinel*"]

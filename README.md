@@ -26,7 +26,7 @@ An endpoint comparison gives a net change of zero. The timeline shows when the r
 
 A lightweight, offline Git security drift detector for developers and DevSecOps learners. Compare two committed snapshots to identify newly introduced, resolved and persistent security findings without checking out or executing the scanned code.
 
-## Features (development version 0.3.0)
+## Features (development version 0.4.0)
 
 - Heuristic detection of credential patterns and tracked environment files; matched credential values are never reported.
 - GitHub Actions checks: broad write permissions, privileged pull request events, and unpinned action references.
@@ -85,6 +85,27 @@ python -m reposentinel.osv --repo /path/to/repository --file requirements.txt --
 
 This separate command reads the committed manifest and explicitly sends only parsed exact package names and versions to [OSV](https://osv.dev/). Only use it where this disclosure is authorized. It reports advisory IDs and skipped non-exact lines, not a complete dependency inventory. It does not resolve transitives, nested requirements, markers, ranges, or VCS URLs. Add `--fail-on-vulnerability` for CI exit code 1 when an advisory is returned; exit 2 indicates an incomplete audit or operational error. Network errors are not treated as clean results.
 
+## Software component inventory (SBOM)
+
+```bash
+reposentinel-sbom --repo . --output sbom.json
+```
+
+Produces a partial CycloneDX 1.5 inventory of exact Python requirements, npm package-lock v2/v3 entries, and direct Maven POM dependencies with literal versions. It does not resolve dependencies, profiles, Maven properties, or every lockfile format. Coverage and unreadable files are recorded in metadata. An empty inventory is not proof that no dependencies exist.
+
+## Remediation advisor
+
+```bash
+reposentinel --repo . --json report.json --html report.html
+reposentinel-advisor report.json
+```
+
+The default advisor gives deterministic local guidance. For optional AI-generated explanations, configure your own OpenAI API key in the environment and explicitly run `reposentinel-advisor report.json --online --model YOUR_AVAILABLE_MODEL`. Only known rule names and counts are transmitted, not paths, source, or matched secrets. API charges may apply; generated explanations need human review. Use the dashboard's Print / Save as PDF button to export a print-friendly report.
+
+## Documentation and integration
+
+See [documentation](docs/index.html), [architecture notes](docs/architecture.md), [release checklist](docs/release.md) and the [local VS Code extension prototype](vscode-extension/README.md). The demo uses synthetic data, not a hosted scanning service.
+
 ## Architecture
 
 ```mermaid
@@ -110,7 +131,7 @@ For CI, add `--fail-on-new-high` to return exit status 1 for new high findings; 
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) for planned work. The OSV feature currently covers exact Python pins only. For contributions, see [CONTRIBUTING.md](CONTRIBUTING.md); report sensitive issues using [SECURITY.md](SECURITY.md).
+See [ROADMAP.md](ROADMAP.md) for planned work. The OSV feature currently covers exact Python pins only; the offline SBOM also supports selected npm and Maven manifests. For contributions, see [CONTRIBUTING.md](CONTRIBUTING.md); report sensitive issues using [SECURITY.md](SECURITY.md).
 
 ## License
 
