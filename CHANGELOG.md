@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- Partial offline CycloneDX inventory for Python, npm and Maven.
+- Local remediation advisor and opt-in AI explanation of rule counts.
+- Printable report, severity indicators, documentation and local VS Code prototype.
+- Tested wheel artifacts for review.
+
 ## 0.3.0 (unreleased)
 
 - Add SARIF 2.1.0 export for file-level findings and baseline state.
