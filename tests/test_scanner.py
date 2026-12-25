@@ -18,6 +18,13 @@ class ScannerTests(unittest.TestCase):
         token = 'gh' + 'p_' + 'a'*36
         self.assertNotIn(token, str(scan_text('config.txt', token)))
 
+    def test_additional_token_patterns(self):
+        for prefix, rule in [('gl' + 'pat-', 'gitlab-token'), ('xo' + 'xb-', 'slack-token')]:
+            token = prefix + 'a' * 24
+            findings = scan_text('sample.txt', token)
+            self.assertIn(rule, {f.rule for f in findings})
+            self.assertNotIn(token, str(findings))
+
     def test_env(self):
         self.assertTrue(scan_text('.env', ''))
         self.assertFalse(scan_text('.env.example', ''))
@@ -41,5 +48,7 @@ class ScannerTests(unittest.TestCase):
         report = {'commit':'a'*40,'files_scanned':1,'entries_skipped':0,'score':90,'findings':[{'severity':'medium','rule':'test','path':'<script>','message':'x'}]}
         self.assertNotIn('<script>',render_html(report))
         self.assertIn('&lt;script&gt;',render_html(report))
+        self.assertIn('data-severity="medium"',render_html(report))
+        self.assertIn('severity-filter',render_html(report))
 
 if __name__ == '__main__': unittest.main()

@@ -34,7 +34,10 @@ A lightweight, offline Git security drift detector for developers and DevSecOps 
 - JSON output for automation and an offline HTML dashboard for human review.
 - Optional CI exit code for new high-severity findings.
 - Core scanner has no third-party runtime dependencies and makes no network calls.
-- SARIF 2.1.0 export for file-level findings.
+- SARIF 2.1.0 export for file-level findings and CI artifacts.
+- Additional GitLab and Slack token-pattern checks.
+- Interactive severity filtering in offline HTML reports.
+- Docker image for local scans.
 - Separate, explicit opt-in OSV audit for pinned Python dependencies.
 
 ## Quick start
@@ -59,6 +62,20 @@ reposentinel --repo . --history 10 --sarif report.sarif
 ```
 
 A Python package can be built from this repository; no PyPI publication is implied. SARIF contains current findings and, for comparisons, their new/unchanged baseline state. Locations are file-level rather than line-level.
+
+## Docker (Linux shell)
+
+```bash
+docker build -t reposentinel .
+docker run --rm --network none --read-only --user "$(id -u):$(id -g)" \
+  -v "$PWD:/repo:ro" reposentinel --repo /repo --ref HEAD
+```
+
+Builds may require network access to fetch base images and build dependencies. The scan itself runs without network access, mounts the current repository read-only and uses the caller's numeric UID/GID to avoid Git ownership errors. The image is built locally; no container registry publication is implied. On other platforms, use the native Python installation if mount permissions differ.
+
+## Pull request security review
+
+The included Actions workflow runs unit tests, builds and installs a wheel, and compares the current commit with its first parent. It gates new high-severity findings and saves HTML and SARIF reports as short-lived artifacts for reviewers. Reports can contain file paths; review the sharing policy before reusing the workflow in private repositories. SARIF artifacts are not automatically uploaded to GitHub code scanning alerts.
 
 ## Optional dependency advisory lookup
 
@@ -89,7 +106,7 @@ Score starts at 100 and subtracts 25 for each high, 10 for medium and 4 for low 
 python -m unittest discover -s tests -v
 ```
 
-For CI, add `--fail-on-new-high` to return exit status 1 for new high findings; without a baseline it checks all current high findings. Exit status 2 indicates an operational error. History mode follows the first parent for up to 100 commits and applies the exit check to the oldest and newest snapshots. Each snapshot requires a full scan. The included workflow runs tests and checks the latest commit against its first parent on pushes and pull requests.
+For CI, add `--fail-on-new-high` to return exit status 1 for new high findings; without a baseline it checks all current high findings. Exit status 2 indicates an operational error. History mode follows the first parent for up to 100 commits and applies the exit check to the oldest and newest snapshots. Each snapshot requires a full scan. The included workflow runs tests, package and Docker smoke checks, and checks the latest commit against its first parent on pushes and pull requests.
 
 ## Roadmap
 
