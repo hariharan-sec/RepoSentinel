@@ -1,6 +1,7 @@
 """Read committed Git blobs without executing or checking out repository code."""
 import argparse
 from .sarif import render_sarif
+from . import __version__
 from dataclasses import asdict, dataclass
 from html import escape
 import json
@@ -22,6 +23,8 @@ class Finding:
 RULES = [
     ('private-key', 'high', re.compile(r'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----'), 'Possible private key material; remove and rotate if real.'),
     ('token-pattern', 'high', re.compile(r'\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[A-Z0-9]{16})\b'), 'Possible access token; verify, revoke and rotate if real.'),
+    ('gitlab-token', 'high', re.compile(r'\bglpat-[A-Za-z0-9_-]{20,}\b'), 'Possible GitLab access token; verify and rotate if real.'),
+    ('slack-token', 'high', re.compile(r'\bxox[baprs]-[A-Za-z0-9-]{20,}\b'), 'Possible Slack token; verify and rotate if real.'),
     ('literal-secret', 'medium', re.compile(r'''(?im)\b(?:api[_-]?key|client[_-]?secret|password|access[_-]?token)\s*[:=]\s*["'][^"'\r\n]{12,}["']'''), 'Possible hard-coded credential; move secrets to a secure store.'),
 ]
 WORKFLOW_RULES = [
@@ -133,7 +136,7 @@ def timeline_html(points):
 
 def render_html(report):
     def table(items):
-        rows = ''.join('<tr>' + ''.join(f'<td>{escape(str(f[k]))}</td>' for k in ('severity','rule','path','message')) + '</tr>' for f in items)
+        rows = ''.join(f'<tr data-severity="{escape(f["severity"], quote=True)}">' + ''.join(f'<td>{escape(str(f[k]))}</td>' for k in ('severity','rule','path','message')) + '</tr>' for f in items)
         return '<table><thead><tr><th>Severity</th><th>Rule</th><th>Path</th><th>Remediation</th></tr></thead><tbody>' + (rows or '<tr><td colspan="4">None detected</td></tr>') + '</tbody></table>'
     if 'after' in report:
         a, b = report['before'], report['after']
@@ -145,10 +148,11 @@ def render_html(report):
         body = '<h2>Findings</h2>' + table(b['findings'])
     if 'timeline' in report:
         body = timeline_html(report['timeline']) + body
-    return f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RepoSentinel report</title><style>body{{background:#101827;color:#e5edf8;font:16px system-ui;margin:clamp(16px,4vw,60px)}}h1{{color:#65e4c5}}.cards{{display:flex;flex-wrap:wrap;gap:16px}}article{{padding:22px;background:#1b2a40;border-radius:12px;min-width:150px}}strong{{font-size:40px;color:#65e4c5}}table{{width:100%;border-collapse:collapse;background:#172337;overflow-wrap:anywhere}}th,td{{text-align:left;padding:12px;border-bottom:1px solid #35465c}}th{{color:#65e4c5}}small{{color:#b6c5d8}}</style><h1>RepoSentinel</h1><p>Security drift · local Git analysis</p>{cards}<p>Current scan: {b['files_scanned']} text files; {b['entries_skipped']} entries skipped.</p>{body}<p><small>Heuristic findings only. A high score does not prove that the repository is secure. No matching credential values are included.</small></p></html>'''
+    return f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RepoSentinel report</title><style>body{{background:#101827;color:#e5edf8;font:16px system-ui;margin:clamp(16px,4vw,60px)}}h1{{color:#65e4c5}}.cards{{display:flex;flex-wrap:wrap;gap:16px}}article{{padding:22px;background:#1b2a40;border-radius:12px;min-width:150px}}strong{{font-size:40px;color:#65e4c5}}table{{width:100%;border-collapse:collapse;background:#172337;overflow-wrap:anywhere}}th,td{{text-align:left;padding:12px;border-bottom:1px solid #35465c}}th{{color:#65e4c5}}small{{color:#b6c5d8}}select{{padding:8px;margin:8px;color:#e5edf8;background:#1b2a40;border:1px solid #65e4c5;border-radius:6px}}tr[hidden]{{display:none}}</style><h1>RepoSentinel</h1><p>Security drift · local Git analysis</p>{cards}<p>Current scan: {b['files_scanned']} text files; {b['entries_skipped']} entries skipped.</p><label for="severity-filter">Filter findings:</label> <select id="severity-filter"><option value="all">All severities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select><p id="filter-status" aria-live="polite"></p>{body}<script>document.getElementById('severity-filter').addEventListener('change',function(){{const rows=document.querySelectorAll('tr[data-severity]');let count=0;rows.forEach(row=>{{row.hidden=this.value!=='all' && row.dataset.severity!==this.value;if(!row.hidden)count++;}});document.getElementById('filter-status').textContent=count+' finding rows shown';}});</script><p><small>Heuristic findings only. A high score does not prove that the repository is secure. No matching credential values are included.</small></p></html>'''
 
 def main(argv=None):
     p = argparse.ArgumentParser(description='Scan committed Git files and compare security drift.')
+    p.add_argument('--version', action='version', version=__version__)
     p.add_argument('--repo', default='.', help='Path to an authorized local Git repository')
     p.add_argument('--ref', default='HEAD', help='Commit to scan')
     mode = p.add_mutually_exclusive_group()

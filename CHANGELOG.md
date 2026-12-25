@@ -7,6 +7,8 @@
 - Add installable Python packaging and console entry points.
 - Add mocked integration tests and contribution/security documentation.
 - Correct the clone URL in the README.
+- Add GitLab and Slack token heuristics, offline severity filtering, and CLI version display.
+- Add Docker support, wheel smoke tests and SARIF/HTML workflow artifacts.
 
 ## 0.2.0
 
