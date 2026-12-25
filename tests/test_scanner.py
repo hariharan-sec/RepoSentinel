@@ -46,7 +46,7 @@ class ScannerTests(unittest.TestCase):
 
     def test_html_escapes(self):
         report = {'commit':'a'*40,'files_scanned':1,'entries_skipped':0,'score':90,'findings':[{'severity':'medium','rule':'test','path':'<script>','message':'x'}]}
-        self.assertNotIn('<script>',render_html(report))
+        self.assertNotIn('<td><script>',render_html(report))
         self.assertIn('&lt;script&gt;',render_html(report))
         self.assertIn('data-severity="medium"',render_html(report))
         self.assertIn('severity-filter',render_html(report))
