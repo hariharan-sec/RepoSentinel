@@ -7,7 +7,7 @@ Find the commit that introduced a security warning, even when a later commit fix
 With Git and Python 3.10+ installed, run
 
 ```sh
-git clone https://github.com/harihara42798-oss/RepoSentinel.git
+git clone https://github.com/hariharan-sec/RepoSentinel.git
 cd RepoSentinel
 python demo.py
 ```
@@ -26,14 +26,16 @@ An endpoint comparison gives a net change of zero. The timeline shows when the r
 
 A lightweight, offline Git security drift detector for developers and DevSecOps learners. Compare two committed snapshots to identify newly introduced, resolved and persistent security findings without checking out or executing the scanned code.
 
-## Features (v0.2.0)
+## Features (development version 0.3.0)
 
 - Heuristic detection of credential patterns and tracked environment files; matched credential values are never reported.
 - GitHub Actions checks: broad write permissions, privileged pull request events, and unpinned action references.
 - Security Time Machine: compare any two Git commits and show the score delta and finding lifecycle.
 - JSON output for automation and an offline HTML dashboard for human review.
 - Optional CI exit code for new high-severity findings.
-- No third-party Python dependencies; no network calls.
+- Core scanner has no third-party runtime dependencies and makes no network calls.
+- SARIF 2.1.0 export for file-level findings.
+- Separate, explicit opt-in OSV audit for pinned Python dependencies.
 
 ## Quick start
 
@@ -48,6 +50,23 @@ python -m reposentinel --repo /path/to/your/repository --baseline HEAD~1 --html 
 Open `report.html` in your browser. On Windows, use a quoted path such as `--repo "C:\Users\YourName\project"` (or `--repo .` for the current folder if it is a Git repository). Baseline comparisons require at least two commits.
 
 For a self-contained demo, run `python demo.py`. It creates a temporary synthetic repository, compares three commits, and writes `report.html` and `report.json` to this directory.
+
+## Install from source
+
+```bash
+python -m pip install .
+reposentinel --repo . --history 10 --sarif report.sarif
+```
+
+A Python package can be built from this repository; no PyPI publication is implied. SARIF contains current findings and, for comparisons, their new/unchanged baseline state. Locations are file-level rather than line-level.
+
+## Optional dependency advisory lookup
+
+```bash
+python -m reposentinel.osv --repo /path/to/repository --file requirements.txt --online
+```
+
+This separate command reads the committed manifest and explicitly sends only parsed exact package names and versions to [OSV](https://osv.dev/). Only use it where this disclosure is authorized. It reports advisory IDs and skipped non-exact lines, not a complete dependency inventory. It does not resolve transitives, nested requirements, markers, ranges, or VCS URLs. Add `--fail-on-vulnerability` for CI exit code 1 when an advisory is returned; exit 2 indicates an incomplete audit or operational error. Network errors are not treated as clean results.
 
 ## Architecture
 
@@ -74,7 +93,7 @@ For CI, add `--fail-on-new-high` to return exit status 1 for new high findings; 
 
 ## Roadmap
 
-Dependency CVE intelligence (OSV), Semgrep/Gitleaks integration, pull request annotations, risk graphs and optional AI remediation explanations. These are planned, not implemented in this version.
+See [ROADMAP.md](ROADMAP.md) for planned work. The OSV feature currently covers exact Python pins only. For contributions, see [CONTRIBUTING.md](CONTRIBUTING.md); report sensitive issues using [SECURITY.md](SECURITY.md).
 
 ## License
 

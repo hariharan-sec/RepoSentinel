@@ -1,5 +1,6 @@
 """Read committed Git blobs without executing or checking out repository code."""
 import argparse
+from .sarif import render_sarif
 from dataclasses import asdict, dataclass
 from html import escape
 import json
@@ -155,6 +156,7 @@ def main(argv=None):
     mode.add_argument('--baseline', help='Optional earlier commit to compare')
     p.add_argument('--json', type=Path, help='Write JSON report')
     p.add_argument('--html', type=Path, help='Write offline HTML report')
+    p.add_argument('--sarif', type=Path, help='Write SARIF 2.1.0 report for current findings')
     p.add_argument('--fail-on-new-high', action='store_true', help='Exit 1 on new high findings (all high findings if no baseline)')
     args = p.parse_args(argv)
     if args.history is not None and not 2 <= args.history <= 100:
@@ -170,6 +172,8 @@ def main(argv=None):
             args.json.write_text(json.dumps(report, indent=2), encoding='utf-8')
         if args.html:
             args.html.write_text(render_html(report), encoding='utf-8')
+        if args.sarif:
+            args.sarif.write_text(json.dumps(render_sarif(report), indent=2), encoding='utf-8')
         print(json.dumps(report, indent=2))
         relevant = report.get('introduced', current['findings'])
         return int(args.fail_on_new_high and any(f['severity'] == 'high' for f in relevant))

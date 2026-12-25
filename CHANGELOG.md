@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.3.0 (unreleased)
+
+- Add SARIF 2.1.0 export for file-level findings and baseline state.
+- Add opt-in OSV advisory queries for exact pinned PyPI dependencies.
+- Add installable Python packaging and console entry points.
+- Add mocked integration tests and contribution/security documentation.
+- Correct the clone URL in the README.
+
+## 0.2.0
+
+- Commit history security timeline, comparisons, HTML and JSON reports.
+- Heuristic credential and workflow checks; offline scanning.
