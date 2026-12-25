@@ -1,5 +1,9 @@
 # RepoSentinel
 
+![RepoSentinel shield](docs/logo.svg)
+
+[![Tests and security scan](https://github.com/hariharan-sec/RepoSentinel/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/hariharan-sec/RepoSentinel/actions/workflows/tests.yml) [![Cross-platform compatibility](https://github.com/hariharan-sec/RepoSentinel/actions/workflows/compatibility.yml/badge.svg?branch=main)](https://github.com/hariharan-sec/RepoSentinel/actions/workflows/compatibility.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Find the commit that introduced a security warning, even when a later commit fixed it.
 
 ## Try the demo
@@ -61,7 +65,7 @@ python -m pip install .
 reposentinel --repo . --history 10 --sarif report.sarif
 ```
 
-A Python package can be built from this repository; no PyPI publication is implied. SARIF contains current findings and, for comparisons, their new/unchanged baseline state. Locations are file-level rather than line-level.
+Alternatively install the current development version directly from the public Git repository using `python -m pip install git+https://github.com/hariharan-sec/RepoSentinel.git` (Git required). For reproducibility, append `@` and a reviewed commit SHA to the URL. This installs source code from GitHub; no PyPI publication is implied. SARIF contains current findings and, for comparisons, their new/unchanged baseline state. Locations are file-level rather than line-level.
 
 ## Docker (Linux shell)
 
@@ -128,6 +132,8 @@ python -m unittest discover -s tests -v
 ```
 
 For CI, add `--fail-on-new-high` to return exit status 1 for new high findings; without a baseline it checks all current high findings. Exit status 2 indicates an operational error. History mode follows the first parent for up to 100 commits and applies the exit check to the oldest and newest snapshots. Each snapshot requires a full scan. The included workflow runs tests, package and Docker smoke checks, and checks the latest commit against its first parent on pushes and pull requests.
+
+The compatibility workflow runs the unit suite and demo on Linux, Windows and macOS, including the minimum supported Python 3.10 on Linux. Check the workflow badge for actual results.
 
 ## Roadmap
 
