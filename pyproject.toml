@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reposentinel"
+version = "0.3.0"
+description = "Offline Git security drift and commit history scanner"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = []
+keywords = ["git", "security", "devsecops", "sarif"]
+classifiers = ["Programming Language :: Python :: 3", "Topic :: Security"]
+
+[project.urls]
+Repository = "https://github.com/hariharan-sec/RepoSentinel"
+Issues = "https://github.com/hariharan-sec/RepoSentinel/issues"
+
+[project.scripts]
+reposentinel = "reposentinel.cli:main"
+reposentinel-osv = "reposentinel.osv:main"
+
+[tool.setuptools.packages.find]
+include = ["reposentinel*"]
