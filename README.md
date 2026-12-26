@@ -42,7 +42,7 @@ A lightweight, offline Git security drift detector for developers and DevSecOps 
 - Additional GitLab and Slack token-pattern checks.
 - Interactive severity filtering in offline HTML reports.
 - Docker image for local scans.
-- Separate, explicit opt-in OSV audit for pinned Python dependencies.
+- Separate, explicit opt-in OSV audit for supported Python, npm and Maven manifests.
 
 ## Quick start
 
@@ -87,7 +87,7 @@ The included Actions workflow runs unit tests, builds and installs a wheel, and 
 python -m reposentinel.osv --repo /path/to/repository --file requirements.txt --online
 ```
 
-This separate command reads the committed manifest and explicitly sends only parsed exact package names and versions to [OSV](https://osv.dev/). Only use it where this disclosure is authorized. It reports advisory IDs and skipped non-exact lines, not a complete dependency inventory. It does not resolve transitives, nested requirements, markers, ranges, or VCS URLs. Add `--fail-on-vulnerability` for CI exit code 1 when an advisory is returned; exit 2 indicates an incomplete audit or operational error. Network errors are not treated as clean results.
+To audit the supported manifests across the repository, run `reposentinel-osv --repo . --all-manifests --online`. This separate command reads committed manifests and explicitly sends only parsed ecosystem identifiers, package names and versions to [OSV](https://osv.dev/). Only use it where this disclosure is authorized. It reports advisory IDs and skipped non-exact lines, not a complete dependency inventory. It does not resolve transitives, nested requirements, markers, ranges, or VCS URLs. Add `--fail-on-vulnerability` for CI exit code 1 when an advisory is returned; exit 2 indicates an incomplete audit or operational error. With the CI flag, detected coverage gaps or no discovered manifests also cause exit 2; inspect the JSON for details. A successful query is not evidence of full dependency coverage. Network errors are not treated as clean results.
 
 ## Software component inventory (SBOM)
 
@@ -137,7 +137,7 @@ The compatibility workflow runs the unit suite and demo on Linux, Windows and ma
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) for planned work. The OSV feature currently covers exact Python pins only; the offline SBOM also supports selected npm and Maven manifests. For contributions, see [CONTRIBUTING.md](CONTRIBUTING.md); report sensitive issues using [SECURITY.md](SECURITY.md).
+See [ROADMAP.md](ROADMAP.md) for planned work. The OSV audit and offline SBOM support exact Python pins and selected npm and Maven manifests; they do not resolve every transitive dependency. For contributions, see [CONTRIBUTING.md](CONTRIBUTING.md); report sensitive issues using [SECURITY.md](SECURITY.md).
 
 ## License
 

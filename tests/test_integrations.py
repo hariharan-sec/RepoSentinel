@@ -1,5 +1,5 @@
 import unittest
-from reposentinel.osv import parse_pins, lookup
+from reposentinel.osv import parse_pins, lookup, lookup_components
 from reposentinel.sarif import render_sarif
 
 
@@ -29,6 +29,21 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(lookup([], request=lambda _: self.fail("unexpected request")), [])
         with self.assertRaises(ValueError):
             lookup([("a", "1")], request=lambda _: {"results": []})
+
+    def test_multi_ecosystem_lookup(self):
+        def fake(payload):
+            queries = payload["queries"]
+            self.assertEqual({q["package"]["ecosystem"] for q in queries}, {"PyPI", "npm", "Maven"})
+            self.assertIn({"name": "org.example:library", "ecosystem": "Maven"},
+                          [q["package"] for q in queries])
+            return {"results": [{"vulns": [{"id": "TEST-" + q["package"]["ecosystem"]}]}
+                                for q in queries]}
+        packages = lookup_components([("PyPI", "example", "1.0"),
+                                      ("npm", "@example/library", "2.0"),
+                                      ("Maven", "org.example:library", "3.0")], request=fake)
+        self.assertEqual(len(packages), 3)
+        self.assertEqual({row["advisory_ids"][0] for row in packages},
+                         {"TEST-PyPI", "TEST-npm", "TEST-Maven"})
 
     def test_sarif_current_and_baseline(self):
         finding = {"rule": "example", "path": "folder/a b.py",
