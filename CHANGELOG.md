@@ -2,6 +2,8 @@
 
 ## 0.4.0 (unreleased)
 
+- Extend opt-in OSV audit to supported npm and Maven manifests, alongside Python; expose coverage gaps and fail incomplete CI audits.
+
 - Partial offline CycloneDX inventory for Python, npm and Maven.
 - Local remediation advisor and opt-in AI explanation of rule counts.
 - Printable report, severity indicators, documentation and local VS Code prototype.

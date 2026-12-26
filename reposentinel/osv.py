@@ -1,4 +1,4 @@
-"""Opt-in OSV advisory lookup for exact PyPI pins in committed requirements files."""
+"""Opt-in OSV advisory lookup for supported committed dependency manifests."""
 import argparse
 import json
 from pathlib import PurePosixPath
@@ -52,8 +52,9 @@ def post(payload):
     return json.loads(data)
 
 
-def lookup(pins, request=post):
+def lookup_components(components, request=post):
     """Return advisory IDs only; handle pagination and fail on incomplete responses."""
+    pins = sorted(set(components))
     if len(pins) > MAX_PACKAGES:
         raise ValueError("Too many distinct pins (limit 1000).")
     output = {pin: set() for pin in pins}
@@ -63,8 +64,8 @@ def lookup(pins, request=post):
             if not pending:
                 break
             queries = []
-            for (name, version), extra in pending:
-                queries.append({"package": {"name": name, "ecosystem": "PyPI"},
+            for (ecosystem, name, version), extra in pending:
+                queries.append({"package": {"name": name, "ecosystem": ecosystem},
                                 "version": version, **extra})
             response = request({"queries": queries})
             results = response.get("results") if isinstance(response, dict) else None
@@ -84,15 +85,24 @@ def lookup(pins, request=post):
             pending = next_pending
         if pending:
             raise ValueError("OSV pagination limit reached; audit incomplete.")
-    return [{"package": name, "version": version, "advisory_ids": sorted(output[(name, version)])}
-            for name, version in pins]
+    return [{"ecosystem": ecosystem, "package": name, "version": version,
+             "advisory_ids": sorted(output[(ecosystem, name, version)])}
+            for ecosystem, name, version in pins]
+
+
+def lookup(pins, request=post):
+    """Preserve the original exact PyPI pin API."""
+    return [{k: v for k, v in row.items() if k != "ecosystem"}
+            for row in lookup_components([("PyPI", n, v) for n, v in pins], request)]
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".")
     parser.add_argument("--ref", default="HEAD")
-    parser.add_argument("--file", default="requirements.txt")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--file", default=None, help="Exact Python requirements file (default: requirements.txt)")
+    source.add_argument("--all-manifests", action="store_true", help="Discover supported Python, npm and Maven manifests")
     parser.add_argument("--online", action="store_true",
                         help="Allow sending exact package names and versions to OSV")
     parser.add_argument("--fail-on-vulnerability", action="store_true")
@@ -101,12 +111,26 @@ def main(argv=None):
         parser.error("--online is required: package names and versions are sent to OSV")
     try:
         sha = resolve(args.repo, args.ref)
-        pins, skipped = parse_pins(committed_requirements(args.repo, sha, args.file))
-        packages = lookup(pins)
-        report = {"commit": sha, "manifest": args.file, "packages_checked": len(pins),
-                  "skipped_non_exact_lines": skipped, "packages": packages,
-                  "scope": "Exact PyPI pins only; no resolution of transitive dependencies."}
+        if args.all_manifests:
+            from .inventory import collect
+            _, components, coverage = collect(args.repo, sha)
+            packages = lookup_components([(c.ecosystem, c.name, c.version) for c in components])
+            report = {"commit": sha, "coverage": coverage,
+                      "packages_checked": len(packages), "packages": packages,
+                      "scope": "Partial manifest inventory; not a resolved dependency graph."}
+            incomplete = not coverage or any(row.get("error") or row.get("skipped") for row in coverage)
+        else:
+            path = args.file or "requirements.txt"
+            pins, skipped = parse_pins(committed_requirements(args.repo, sha, path))
+            packages = lookup(pins)
+            report = {"commit": sha, "manifest": path, "packages_checked": len(pins),
+                      "skipped_non_exact_lines": skipped, "packages": packages,
+                      "scope": "Exact PyPI pins only; no resolution of transitive dependencies."}
+            incomplete = not pins or bool(skipped)
+        report["incomplete_coverage"] = bool(incomplete)
         print(json.dumps(report, indent=2))
+        if incomplete and args.fail_on_vulnerability:
+            return 2
         return int(args.fail_on_vulnerability and any(p["advisory_ids"] for p in packages))
     except (OSError, ValueError, TypeError, KeyError) as error:
         print("RepoSentinel OSV: audit failed or incomplete (" + type(error).__name__ + ").",
